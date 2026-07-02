@@ -69,17 +69,13 @@ The goal of this project is to build a complete RAG pipeline capable of:
 
 ---
 
-# 🧠 High-Level Architecture
+## 🏗️ High-Level Architecture
 
 The following architecture illustrates the complete RAG workflow used in this project.
 
-> **Architecture Diagram**
-
-
-
-```md
-![Architecture](image.png)
-```
+<p align="center">
+  <img src="./image.png" alt="RAG Architecture" width="1000"/>
+</p>
 
 The workflow follows these stages:
 
