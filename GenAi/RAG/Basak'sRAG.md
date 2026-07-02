@@ -78,7 +78,7 @@ The following architecture illustrates the complete RAG workflow used in this pr
 
 
 ```md
-![Architecture](./image.png)
+![Architecture](image.png)
 ```
 
 The workflow follows these stages:
