@@ -75,10 +75,10 @@ The following architecture illustrates the complete RAG workflow used in this pr
 
 > **Architecture Diagram**
 
-*(Insert your architecture image here)*
+
 
 ```md
-![Architecture](./assets/rag-architecture.png)
+![Architecture](./image.png)
 ```
 
 The workflow follows these stages:
