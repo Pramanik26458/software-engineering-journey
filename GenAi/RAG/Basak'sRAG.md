@@ -302,7 +302,6 @@ In **Part 2**, we'll cover:
 
 
 
---------------------PART- 2 -------------------------
 
 # 📄 Part 2 – Document Processing & Vector Embeddings
 
@@ -875,7 +874,7 @@ The next step is storing these embeddings inside a Vector Database.
 - Metadata Filtering
 - Semantic Search Internals
 
------------------------------PART-3---------------------
+
 # 🗂️ Part 3 – Pinecone Vector Database & Semantic Retrieval
 
 ---
@@ -1684,7 +1683,6 @@ In **Part 4**, we'll build the complete RAG pipeline by covering:
 - ⭐ Professional README Enhancements
 
 
----------------PART- 4 ---------------------------
 # 🤖 Part 4 – LLM Integration & Complete RAG Pipeline
 
 ---
