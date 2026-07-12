@@ -16,7 +16,7 @@ const songSchema = new mongoose.Schema({
     mood: {
         type: String,
         enum: {
-            values: [ "sad", "happy", "surprised", "romantic", "neutral", "angry", "fearful" ],
+            values: [ "sad", "happy", "surprised", "romantic", "neutral", "angry", "fear"],
             message: "Enum this is"
         }
     },

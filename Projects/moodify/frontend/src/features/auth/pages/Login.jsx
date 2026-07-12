@@ -27,7 +27,7 @@ const Login = () => {
         <form className="auth-form" onSubmit={onSubmit}>
           <div className="form-group">
             <label htmlFor="email">Email</label>
-            <input id="email" type="email" placeholder="you@example.com"
+            <input id="email" type="email" placeholder="pramanik@gmail.com"
               value={email} onChange={(e) => setEmail(e.target.value)}
               required autoComplete="email" />
           </div>

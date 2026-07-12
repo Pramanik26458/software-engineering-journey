@@ -1,4 +1,5 @@
 const ImageKit = require("@imagekit/nodejs").default;
+const { toFile } = require("@imagekit/nodejs");
 
 const client = new ImageKit({
     publicKey: process.env.IMAGEKIT_PUBLIC_KEY,
@@ -8,8 +9,11 @@ const client = new ImageKit({
 
 async function uploadFile({ buffer, filename, folder = "" }) {
     try {
+        // @imagekit/nodejs v7+ does not accept a raw Buffer for `file`.
+        // It must be wrapped with toFile(), otherwise the SDK's fetch-based
+        // client hangs indefinitely instead of throwing.
         const file = await client.files.upload({
-            file: Buffer.from(buffer),
+            file: await toFile(buffer, filename),
             fileName: filename,
             folder: folder
         });
