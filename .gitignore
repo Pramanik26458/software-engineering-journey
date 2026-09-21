@@ -5,3 +5,7 @@ build/
 .vscode/
 
 reactPro/E_commerce/
+
+*.exe
+*.zip
+.next/
