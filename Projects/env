@@ -1,0 +1,6 @@
+MONGO_URI=mongodb+srv://Dev_Codex:fKPv2UVt42iHzmoS@cluster1.z4lkw25.mongodb.net/moodify
+JWT_SECRET=94364a29bf627a6b4adaeb32c7267a4c049e811b2bcf40f09d8cbaeccb9d46de
+REDIS_HOST= hydraulic-trade-ship-45064.db.redis.io
+REDIS_PORT=14095
+REDIS_PASSWORD=V6aKx9kGDmb3GjUn7cZEHH2qEZ7osLLG
+IMAGEKIT_PRIVATE_KEY=private_oVbKXnVV5+hWrOm5WDHuXu1EdaY=

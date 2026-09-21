@@ -3,6 +3,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useSelector, useDispatch } from "react-redux";
 import { useChat } from "../hooks/useChat";
+import { clearError } from "../chat.slice";
 import { useAuth } from "../../auth/hook/useAuth";
 import { toggleTheme } from "../../theme/theme.slice";
 
@@ -50,11 +51,25 @@ function CopyBtn({ text }) {
       }}
     >
       {ok ? (
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+        >
           <polyline points="20 6 9 17 4 12" />
         </svg>
       ) : (
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
           <rect x="9" y="9" width="13" height="13" rx="2" />
           <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
         </svg>
@@ -70,7 +85,16 @@ function Bubble({ msg, chatId, onFeedback, onRegen, isLast }) {
     <div className={`mrow ${isUser ? "mrow-u" : "mrow-a"}`}>
       {!isUser && (
         <div className="av">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <svg
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <path d="M12 2L2 7l10 5 10-5-10-5z" />
             <path d="M2 17l10 5 10-5" />
             <path d="M2 12l10 5 10-5" />
@@ -95,20 +119,63 @@ function Bubble({ msg, chatId, onFeedback, onRegen, isLast }) {
                   code: ({ node, className, children, ...props }) => {
                     const isInline = !className;
                     return isInline ? (
-                      <code className="ic" {...props}>{children}</code>
+                      <code className="ic" {...props}>
+                        {children}
+                      </code>
                     ) : (
                       <code {...props}>{children}</code>
                     );
                   },
                   pre: ({ children }) => <pre className="cb">{children}</pre>,
-                  blockquote: ({ children }) => <blockquote className="bq">{children}</blockquote>,
-                  strong: ({ children }) => <strong style={{ fontWeight: 600 }}>{children}</strong>,
-                  a: ({ href, children }) => (
-                    <a href={href} target="_blank" rel="noopener noreferrer" className="ml">{children}</a>
+                  blockquote: ({ children }) => (
+                    <blockquote className="bq">{children}</blockquote>
                   ),
-                  h1: ({ children }) => <h1 style={{ fontSize: "1.18em", fontWeight: 700, margin: ".55em 0 .28em" }}>{children}</h1>,
-                  h2: ({ children }) => <h2 style={{ fontSize: "1.07em", fontWeight: 600, margin: ".5em 0 .25em" }}>{children}</h2>,
-                  h3: ({ children }) => <h3 style={{ fontSize: "1em", fontWeight: 600, margin: ".45em 0 .22em" }}>{children}</h3>,
+                  strong: ({ children }) => (
+                    <strong style={{ fontWeight: 600 }}>{children}</strong>
+                  ),
+                  a: ({ href, children }) => (
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="ml"
+                    >
+                      {children}
+                    </a>
+                  ),
+                  h1: ({ children }) => (
+                    <h1
+                      style={{
+                        fontSize: "1.18em",
+                        fontWeight: 700,
+                        margin: ".55em 0 .28em",
+                      }}
+                    >
+                      {children}
+                    </h1>
+                  ),
+                  h2: ({ children }) => (
+                    <h2
+                      style={{
+                        fontSize: "1.07em",
+                        fontWeight: 600,
+                        margin: ".5em 0 .25em",
+                      }}
+                    >
+                      {children}
+                    </h2>
+                  ),
+                  h3: ({ children }) => (
+                    <h3
+                      style={{
+                        fontSize: "1em",
+                        fontWeight: 600,
+                        margin: ".45em 0 .22em",
+                      }}
+                    >
+                      {children}
+                    </h3>
+                  ),
                   table: ({ children }) => (
                     <div style={{ overflowX: "auto", margin: ".6em 0" }}>
                       <table className="mt">{children}</table>
@@ -128,26 +195,62 @@ function Bubble({ msg, chatId, onFeedback, onRegen, isLast }) {
           <div className="acts">
             <button
               className={`abt ${msg.feedback === "like" ? "abt-on" : ""}`}
-              onClick={() => onFeedback({ chatId, messageId: msg.id, feedback: "like" })}
+              onClick={() =>
+                onFeedback({ chatId, messageId: msg.id, feedback: "like" })
+              }
               title="Helpful"
             >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill={msg.feedback === "like" ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5" />
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill={msg.feedback === "like" ? "currentColor" : "none"}
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5"
+                />
               </svg>
             </button>
             <button
               className={`abt ${msg.feedback === "dislike" ? "abt-on" : ""}`}
-              onClick={() => onFeedback({ chatId, messageId: msg.id, feedback: "dislike" })}
+              onClick={() =>
+                onFeedback({ chatId, messageId: msg.id, feedback: "dislike" })
+              }
               title="Not helpful"
             >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill={msg.feedback === "dislike" ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018a2 2 0 01.485.06l3.76.94m-7 10v5a2 2 0 002 2h.096c.5 0 .905-.405.905-.904 0-.715.211-1.413.608-2.008L17 13V4m-7 10h2m5-10h2a2 2 0 012 2v6a2 2 0 01-2 2h-2.5" />
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill={msg.feedback === "dislike" ? "currentColor" : "none"}
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018a2 2 0 01.485.06l3.76.94m-7 10v5a2 2 0 002 2h.096c.5 0 .905-.405.905-.904 0-.715.211-1.413.608-2.008L17 13V4m-7 10h2m5-10h2a2 2 0 012 2v6a2 2 0 01-2 2h-2.5"
+                />
               </svg>
             </button>
             {isLast && (
               <button className="abt" onClick={onRegen} title="Regenerate">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path strokeLinecap="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <path
+                    strokeLinecap="round"
+                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                  />
                 </svg>
               </button>
             )}
@@ -165,16 +268,29 @@ function DelModal({ title, onOk, onCancel }) {
     <div className="overlay" onClick={onCancel}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-icon">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
             <polyline points="3 6 5 6 21 6" />
             <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2" />
           </svg>
         </div>
         <h3 className="modal-h">Delete conversation?</h3>
-        <p className="modal-p"><em>"{title}"</em> will be permanently removed.</p>
+        <p className="modal-p">
+          <em>"{title}"</em> will be permanently removed.
+        </p>
         <div className="modal-row">
-          <button className="modal-no" onClick={onCancel}>Cancel</button>
-          <button className="modal-yes" onClick={onOk}>Delete</button>
+          <button className="modal-no" onClick={onCancel}>
+            Cancel
+          </button>
+          <button className="modal-yes" onClick={onOk}>
+            Delete
+          </button>
         </div>
       </div>
     </div>
@@ -194,7 +310,9 @@ function UserMenu({ user, onLogout, onToggleTheme, isDark }) {
     return () => document.removeEventListener("mousedown", fn);
   }, []);
 
-  const initials = (user?.username || user?.email || "U").slice(0, 2).toUpperCase();
+  const initials = (user?.username || user?.email || "U")
+    .slice(0, 2)
+    .toUpperCase();
 
   return (
     <div className="um-wrap" ref={ref}>
@@ -208,26 +326,66 @@ function UserMenu({ user, onLogout, onToggleTheme, isDark }) {
             </div>
           </div>
           <div className="um-divider" />
-          <button className="um-item" onClick={() => { onToggleTheme(); setOpen(false); }}>
+          <button
+            className="um-item"
+            onClick={() => {
+              onToggleTheme();
+              setOpen(false);
+            }}
+          >
             {isDark ? (
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
                 <circle cx="12" cy="12" r="5" />
-                <line x1="12" y1="1" x2="12" y2="3" /><line x1="12" y1="21" x2="12" y2="23" />
-                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" /><line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-                <line x1="1" y1="12" x2="3" y2="12" /><line x1="21" y1="12" x2="23" y2="12" />
-                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" /><line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+                <line x1="12" y1="1" x2="12" y2="3" />
+                <line x1="12" y1="21" x2="12" y2="23" />
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+                <line x1="1" y1="12" x2="3" y2="12" />
+                <line x1="21" y1="12" x2="23" y2="12" />
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
               </svg>
             ) : (
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
                 <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
               </svg>
             )}
             {isDark ? "Light mode" : "Dark mode"}
           </button>
           <div className="um-divider" />
-          <button className="um-item um-out" onClick={() => { onLogout(); setOpen(false); }}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path strokeLinecap="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+          <button
+            className="um-item um-out"
+            onClick={() => {
+              onLogout();
+              setOpen(false);
+            }}
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path
+                strokeLinecap="round"
+                d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+              />
             </svg>
             Sign out
           </button>
@@ -236,7 +394,15 @@ function UserMenu({ user, onLogout, onToggleTheme, isDark }) {
       <button className="um-btn" onClick={() => setOpen((o) => !o)}>
         <div className="um-av">{initials}</div>
         <span className="um-uname">{user?.username || "User"}</span>
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ flexShrink: 0, opacity: 0.4 }}>
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          style={{ flexShrink: 0, opacity: 0.4 }}
+        >
           <polyline points="18 15 12 9 6 15" />
         </svg>
       </button>
@@ -282,6 +448,7 @@ const Dashboard = () => {
   const currentChatId = useSelector((s) => s.chat.currentChatId);
   const isLoading = useSelector((s) => s.chat.isLoading);
   const isStreaming = useSelector((s) => s.chat.isStreaming);
+  const chatError = useSelector((s) => s.chat.error);
   const themeMode = useSelector((s) => s.theme?.mode || "dark");
   const user = useSelector((s) => s.auth.user);
   const isDark = themeMode === "dark";
@@ -337,7 +504,10 @@ const Dashboard = () => {
   );
 
   const onKey = (e) => {
-    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") submit(e);
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      submit(e);
+    }
   };
 
   const lastAiIdx = messages
@@ -360,7 +530,6 @@ const Dashboard = () => {
 
   return (
     <div className={`root ${isDark ? "dark" : "light"}`}>
-
       {/* ── MOBILE BACKDROP ────────────────────────────────────────── */}
       {isMobile && sidebarOpen && (
         <div className="sb-backdrop" onClick={() => setSidebarOpen(false)} />
@@ -372,7 +541,16 @@ const Dashboard = () => {
         <div className="sb-top">
           <div className="brand">
             <div className="brand-icon">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <path d="M12 2L2 7l10 5 10-5-10-5z" />
                 <path d="M2 17l10 5 10-5" />
                 <path d="M2 12l10 5 10-5" />
@@ -380,15 +558,33 @@ const Dashboard = () => {
             </div>
             <span className="brand-name">Perplexity</span>
           </div>
-          <button className="ib" onClick={() => setSidebarOpen(false)} title="Collapse">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <button
+            className="ib"
+            onClick={() => setSidebarOpen(false)}
+            title="Collapse"
+          >
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
               <path strokeLinecap="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
             </svg>
           </button>
         </div>
 
         <button className="new-btn" onClick={handleNewChat}>
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+          <svg
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+          >
             <line x1="12" y1="5" x2="12" y2="19" />
             <line x1="5" y1="12" x2="19" y2="12" />
           </svg>
@@ -411,12 +607,38 @@ const Dashboard = () => {
                   onClick={() => openChat(chat.id)}
                 >
                   {loadingId === chat.id ? (
-                    <svg className="spin-s" width="11" height="11" viewBox="0 0 24 24" fill="none">
-                      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2.5" strokeOpacity=".25" />
-                      <path d="M12 3a9 9 0 019 9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+                    <svg
+                      className="spin-s"
+                      width="11"
+                      height="11"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                    >
+                      <circle
+                        cx="12"
+                        cy="12"
+                        r="9"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeOpacity=".25"
+                      />
+                      <path
+                        d="M12 3a9 9 0 019 9"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                      />
                     </svg>
                   ) : (
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ flexShrink: 0, opacity: 0.35 }}>
+                    <svg
+                      width="11"
+                      height="11"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      style={{ flexShrink: 0, opacity: 0.35 }}
+                    >
                       <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
                     </svg>
                   )}
@@ -431,7 +653,14 @@ const Dashboard = () => {
                     }}
                     title="Delete"
                   >
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
                       <polyline points="3 6 5 6 21 6" />
                       <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2" />
                     </svg>
@@ -454,8 +683,18 @@ const Dashboard = () => {
       <main className="main">
         <header className="topbar">
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <button className="ib hamburger" onClick={() => setSidebarOpen((o) => !o)}>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <button
+              className="ib hamburger"
+              onClick={() => setSidebarOpen((o) => !o)}
+            >
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
                 <line x1="3" y1="6" x2="21" y2="6" />
                 <line x1="3" y1="12" x2="21" y2="12" />
                 <line x1="3" y1="18" x2="21" y2="18" />
@@ -469,9 +708,27 @@ const Dashboard = () => {
           </div>
           {(busy || loadingId) && (
             <div className="thinking">
-              <svg className="spin-s" width="12" height="12" viewBox="0 0 24 24" fill="none">
-                <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2.5" strokeOpacity=".25" />
-                <path d="M12 3a9 9 0 019 9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+              <svg
+                className="spin-s"
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+              >
+                <circle
+                  cx="12"
+                  cy="12"
+                  r="9"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeOpacity=".25"
+                />
+                <path
+                  d="M12 3a9 9 0 019 9"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                />
               </svg>
               {loadingId ? "Loading…" : "Thinking…"}
             </div>
@@ -482,9 +739,27 @@ const Dashboard = () => {
           {loadingId && (
             <div className="msgs-loading">
               <div className="msgs-loading-inner">
-                <svg className="spin" width="22" height="22" viewBox="0 0 24 24" fill="none">
-                  <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" strokeOpacity=".2" />
-                  <path d="M12 3a9 9 0 019 9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                <svg
+                  className="spin"
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                >
+                  <circle
+                    cx="12"
+                    cy="12"
+                    r="9"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeOpacity=".2"
+                  />
+                  <path
+                    d="M12 3a9 9 0 019 9"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  />
                 </svg>
                 <span>Loading conversation…</span>
               </div>
@@ -495,17 +770,35 @@ const Dashboard = () => {
             {messages.length === 0 && !busy && !loadingId ? (
               <div className="empty">
                 <div className="empty-icon">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <svg
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
                     <path d="M12 2L2 7l10 5 10-5-10-5z" />
                     <path d="M2 17l10 5 10-5" />
                     <path d="M2 12l10 5 10-5" />
                   </svg>
                 </div>
                 <h2 className="empty-h">How can I help you today?</h2>
-                <p className="empty-p">Ask anything — research, writing, code, analysis.</p>
+                <p className="empty-p">
+                  Ask anything — research, writing, code, analysis.
+                </p>
                 <div className="chips">
                   {suggestions.map((s) => (
-                    <button key={s} className="chip" onClick={() => { setInput(s); textareaRef.current?.focus(); }}>
+                    <button
+                      key={s}
+                      className="chip"
+                      onClick={() => {
+                        setInput(s);
+                        textareaRef.current?.focus();
+                      }}
+                    >
                       {s}
                     </button>
                   ))}
@@ -528,6 +821,43 @@ const Dashboard = () => {
         </div>
 
         <div className="inp-wrap">
+          {chatError && (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                background: "rgba(239, 68, 68, 0.15)",
+                border: "1px solid rgba(239, 68, 68, 0.35)",
+                color: isDark ? "#fca5a5" : "#dc2626",
+                padding: "8px 14px",
+                borderRadius: "10px",
+                fontSize: "13px",
+                marginBottom: "10px",
+                maxWidth: "768px",
+                width: "100%",
+                margin: "0 auto 10px",
+              }}
+            >
+              <span>{chatError}</span>
+              <button
+                type="button"
+                onClick={() => dispatch(clearError())}
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  color: "inherit",
+                  cursor: "pointer",
+                  marginLeft: "12px",
+                  fontSize: "15px",
+                  lineHeight: 1,
+                }}
+                title="Dismiss"
+              >
+                ✕
+              </button>
+            </div>
+          )}
           <form onSubmit={submit} className="inp-box">
             <textarea
               ref={textareaRef}
@@ -535,7 +865,8 @@ const Dashboard = () => {
               onChange={(e) => {
                 setInput(e.target.value);
                 e.target.style.height = "auto";
-                e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px";
+                e.target.style.height =
+                  Math.min(e.target.scrollHeight, 160) + "px";
               }}
               onKeyDown={onKey}
               placeholder="Ask anything…"
@@ -543,15 +874,44 @@ const Dashboard = () => {
               className="ta"
             />
             <div className="inp-foot">
-              <span className="kbd">⌘↵ to send</span>
-              <button type="submit" disabled={!input.trim() || busy} className="send">
+              <span className="kbd">↵ send · ⇧↵ line</span>
+              <button
+                type="submit"
+                disabled={!input.trim() || busy}
+                className="send"
+              >
                 {busy ? (
-                  <svg className="spin" width="14" height="14" viewBox="0 0 24 24" fill="none">
-                    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2.5" strokeOpacity=".25" />
-                    <path d="M12 3a9 9 0 019 9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+                  <svg
+                    className="spin"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                  >
+                    <circle
+                      cx="12"
+                      cy="12"
+                      r="9"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeOpacity=".25"
+                    />
+                    <path
+                      d="M12 3a9 9 0 019 9"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                    />
                   </svg>
                 ) : (
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                  >
                     <line x1="22" y1="2" x2="11" y2="13" />
                     <polygon points="22 2 15 22 11 13 2 9 22 2" />
                   </svg>
@@ -559,7 +919,9 @@ const Dashboard = () => {
               </button>
             </div>
           </form>
-          <p className="disc">Perplexity can make mistakes — verify important information.</p>
+          <p className="disc">
+            Perplexity can make mistakes — verify important information.
+          </p>
         </div>
       </main>
 

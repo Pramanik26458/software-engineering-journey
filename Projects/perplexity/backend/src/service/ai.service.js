@@ -1,131 +1,109 @@
-import { ChatOpenAI } from "@langchain/openai";
-import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
-import { ChatMistralAI } from "@langchain/mistralai";
+import OpenAI from "openai";
 import { HumanMessage, AIMessage, SystemMessage } from "@langchain/core/messages";
 import { tavily } from "@tavily/core";
 
 // ── Tavily ────────────────────────────────────────────────────────────────────
 const tvly = tavily({ apiKey: process.env.TAVILY_API_KEY });
 
-// ── Model registry ────────────────────────────────────────────────────────────
-function buildModelPool() {
-  const pool = [];
+// ── Mistral client (PRIMARY — best quality, 100% free open models) ────────────
+// open-mistral-nemo  : 12B, excellent quality, proper markdown, free
+// open-mistral-7b    : 7B, reliable fallback, free
+const mistralClient = process.env.MISTRAL_API_KEY
+  ? new OpenAI({
+      apiKey: process.env.MISTRAL_API_KEY,
+      baseURL: "https://api.mistral.ai/v1",
+    })
+  : null;
 
-  if (process.env.GEMINI_API_KEY) {
-    pool.push({
-      name: "Gemini 2.0 Flash",
-      create: () => new ChatGoogleGenerativeAI({
-        model: "gemini-2.0-flash",
-        apiKey: process.env.GEMINI_API_KEY,
-        temperature: 0.3,
-        maxOutputTokens: 2048,
-      }),
-    });
-  }
+// ── Groq client (FAST fallback — free models on this account) ─────────────────
+const groqClient = process.env.GROQ_API_KEY
+  ? new OpenAI({
+      apiKey: process.env.GROQ_API_KEY,
+      baseURL: "https://api.groq.com/openai/v1",
+    })
+  : null;
 
-  if (process.env.GEMINI_API_KEY) {
-    pool.push({
-      name: "Gemini 1.5 Flash",
-      create: () => new ChatGoogleGenerativeAI({
-        model: "gemini-1.5-flash",
-        apiKey: process.env.GEMINI_API_KEY,
-        temperature: 0.3,
-        maxOutputTokens: 2048,
-      }),
-    });
-  }
+// ── Model chain (tested & verified — all 100% free) ───────────────────────────
+// Priority: quality first, speed as fallback
+const MODEL_CHAIN = [
+  // 1. Best quality — Mistral Nemo 12B (free, great markdown + code)
+  groqClient && {
+    name: "Groq (compound)",
+    call: (msgs) => groqClient.chat.completions.create({
+      model: "groq/compound",
+      messages: msgs,
+      temperature: 0.3,
+      max_tokens: 2048,
+    }),
+  },
+  // 2. Mistral Nemo 12B — excellent quality, proper formatting (free)
+  mistralClient && {
+    name: "Mistral Nemo 12B",
+    call: (msgs) => mistralClient.chat.completions.create({
+      model: "open-mistral-nemo",
+      messages: msgs,
+      temperature: 0.3,
+      max_tokens: 2048,
+    }),
+  },
+  // 3. Mistral 7B — solid fallback (free)
+  mistralClient && {
+    name: "Mistral 7B",
+    call: (msgs) => mistralClient.chat.completions.create({
+      model: "open-mistral-7b",
+      messages: msgs,
+      temperature: 0.3,
+      max_tokens: 2048,
+    }),
+  },
+  // 4. Groq compound-mini — fast free fallback
+  groqClient && {
+    name: "Groq (compound-mini)",
+    call: (msgs) => groqClient.chat.completions.create({
+      model: "groq/compound-mini",
+      messages: msgs,
+      temperature: 0.3,
+      max_tokens: 2048,
+    }),
+  },
+  // 5. Groq allam — ultra-fast last resort
+  groqClient && {
+    name: "Groq (allam-2-7b)",
+    call: (msgs) => groqClient.chat.completions.create({
+      model: "allam-2-7b",
+      messages: msgs,
+      temperature: 0.3,
+      max_tokens: 2048,
+    }),
+  },
+].filter(Boolean);
 
-  if (process.env.MISTRAL_API_KEY) {
-    pool.push({
-      name: "Mistral Small",
-      create: () => new ChatMistralAI({
-        model: "mistral-small-latest",
-        apiKey: process.env.MISTRAL_API_KEY,
-        temperature: 0.3,
-        maxTokens: 2048,
-      }),
-    });
-  }
-
-  if (process.env.MISTRAL_API_KEY) {
-    pool.push({
-      name: "Mistral Large",
-      create: () => new ChatMistralAI({
-        model: "mistral-large-latest",
-        apiKey: process.env.MISTRAL_API_KEY,
-        temperature: 0.3,
-        maxTokens: 2048,
-      }),
-    });
-  }
-
-  if (process.env.OPENROUTER_API_KEY) {
-    pool.push({
-      name: "OpenRouter (LLaMA 70B)",
-      create: () => new ChatOpenAI({
-        model: "meta-llama/llama-3.3-70b-instruct:free",
-        apiKey: process.env.OPENROUTER_API_KEY,
-        temperature: 0.3,
-        configuration: { baseURL: "https://openrouter.ai/api/v1" },
-      }),
-    });
-  }
-
-  if (pool.length === 0) {
-    throw new Error("No AI API keys configured. Add GEMINI_API_KEY or MISTRAL_API_KEY to your .env");
-  }
-
-  console.log(`✓ AI model pool ready: ${pool.map(m => m.name).join(", ")}`);
-  return pool;
+if (MODEL_CHAIN.length === 0) {
+  throw new Error("No AI API keys configured. Add MISTRAL_API_KEY or GROQ_API_KEY to .env");
 }
 
-const MODEL_POOL = buildModelPool();
+console.log(`✓ AI model chain: ${MODEL_CHAIN.map(m => m.name).join(" → ")}`);
 
-// ── Invoke with fallback chain ────────────────────────────────────────────────
-async function invokeWithFallback(formattedMessages) {
-  for (const entry of MODEL_POOL) {
-    try {
-      console.log(`🤖 Using: ${entry.name}`);
-      const model = entry.create();
-
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 25000);
-
-      const response = await model.invoke(formattedMessages, {
-        signal: controller.signal,
-      });
-
-      clearTimeout(timeoutId);
-      console.log(`✅ Response from: ${entry.name}`);
-      return response;
-    } catch (err) {
-      clearTimeout && clearTimeout();
-      const is429 = err.status === 429
-        || err.message?.includes('429')
-        || err.message?.includes('quota')
-        || err.message?.includes('rate');
-
-      console.warn(`⚠️  ${entry.name} failed: ${err.message?.slice(0, 80)}`);
-      if (is429) console.log(`   → Rate limited, trying next model...`);
-      continue;
-    }
-  }
-  throw new Error("All AI models failed to respond. Please try again in a moment.");
+// ── Today's date helper ───────────────────────────────────────────────────────
+function getTodayString() {
+  return new Date().toLocaleDateString("en-US", {
+    weekday: "long", year: "numeric", month: "long", day: "numeric",
+  });
 }
 
 // ── Web search trigger keywords ───────────────────────────────────────────────
 function needsWebSearch(query) {
   const q = query.toLowerCase();
   const triggers = [
-    'today', 'news', 'latest', 'current', 'now', 'recent', 'right now',
-    'this week', 'this month', 'this year', 'live', 'update', 'happened',
-    'score', 'match', 'ipl', 'cricket', 'nfl', 'nba', 'standings', 'result',
-    'price', 'bitcoin', 'crypto', 'stock', 'market', 'rate', 'exchange',
-    'weather', 'temperature', 'forecast',
-    'prime minister', 'president', 'ceo', 'founder', 'who is', 'who won',
-    'headline', 'trending', 'viral', 'announced', 'launched', 'released',
+    "today", "news", "latest", "current", "now", "recent", "right now",
+    "this week", "this month", "this year", "live", "update", "happened",
+    "score", "match", "ipl", "cricket", "nfl", "nba", "standings", "result",
+    "price", "bitcoin", "crypto", "stock", "market", "rate", "exchange",
+    "weather", "temperature", "forecast",
+    "prime minister", "president", "ceo", "founder", "who is", "who won",
+    "headline", "trending", "viral", "announced", "launched", "released",
   ];
-  return triggers.some(t => q.includes(t));
+  return triggers.some((t) => q.includes(t));
 }
 
 // ── Tavily web search ─────────────────────────────────────────────────────────
@@ -133,14 +111,8 @@ export const searchInternet = async ({ query }) => {
   try {
     const cleanQuery = String(query || "").trim().slice(0, 350);
     if (!cleanQuery) return null;
-
-    const response = await tvly.search(cleanQuery, {
-      maxResults: 4,
-      searchDepth: "advanced",
-    });
-
+    const response = await tvly.search(cleanQuery, { maxResults: 4, searchDepth: "advanced" });
     if (!response?.results?.length) return null;
-
     return response.results
       .map((r, i) => `[${i + 1}] **${r.title}**\n${r.content}\nSource: ${r.url}`)
       .join("\n\n");
@@ -150,88 +122,145 @@ export const searchInternet = async ({ query }) => {
   }
 };
 
-// ── ✅ FIX 1: Helper to get today's date string ───────────────────────────────
-function getTodayString() {
-  return new Date().toLocaleDateString("en-US", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-  // e.g. "Saturday, June 28, 2026"
+// ── Invoke with fallback chain ────────────────────────────────────────────────
+async function invokeWithFallback(rawMessages) {
+  let lastErr = null;
+
+  for (const entry of MODEL_CHAIN) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 20000);
+    try {
+      console.log(`🤖 Trying: ${entry.name}`);
+      const res = await entry.call(rawMessages);
+      const text = res.choices?.[0]?.message?.content;
+      if (!text) throw new Error("Empty response");
+      console.log(`✅ Success: ${entry.name}`);
+      return text;
+    } catch (e) {
+      lastErr = e;
+      console.warn(`⚠️  ${entry.name} failed [${e.status ?? "?"}]: ${String(e.message).slice(0, 100)}`);
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
+  throw new Error(`All models failed. Last error: ${lastErr?.message}`);
+}
+
+// ── Build raw OpenAI-format messages ─────────────────────────────────────────
+function buildRawMessages(systemPrompt, messages) {
+  const raw = [{ role: "system", content: systemPrompt }];
+  messages.forEach((m) =>
+    raw.push({ role: m.role === "user" ? "user" : "assistant", content: m.content })
+  );
+  return raw;
 }
 
 // ── Main response generator ───────────────────────────────────────────────────
-export async function generateResponse(messages) {
-  const userMessages = messages.filter(msg => msg.role === 'user');
-  const latestUserQuery = userMessages[userMessages.length - 1]?.content || "";
+// ── Detect short conversational messages that need brief replies ──────────────
+function isConversationalMessage(text) {
+  const t = text.trim().toLowerCase();
+  // Short messages (under 20 chars) OR common acknowledgments
+  if (t.length < 20) return true;
+  const conversational = [
+    "thank", "thanks", "okay", "ok", "great", "got it", "nice", "cool",
+    "awesome", "perfect", "sounds good", "sure", "alright", "understood",
+    "good", "noted", "makes sense", "i see", "wow", "amazing", "excellent",
+    "wonderful", "love it", "that's great", "that's good", "you're welcome",
+    "no problem", "helpful", "loved it", "superb", "brilliant"
+  ];
+  return conversational.some((kw) => t.includes(kw)) && t.length < 60;
+}
 
-  let searchQuery = latestUserQuery;
-  if (userMessages.length > 1 && latestUserQuery.length < 40) {
-    searchQuery = `${userMessages[userMessages.length - 2].content} ${latestUserQuery}`;
+export async function generateResponse(messages) {
+  const userMessages = messages.filter((m) => m.role === "user");
+  const latestQuery = userMessages[userMessages.length - 1]?.content || "";
+  const isConversational = isConversationalMessage(latestQuery);
+
+  // Never web-search for conversational replies
+  let searchQuery = latestQuery;
+  if (!isConversational && userMessages.length > 1 && latestQuery.length < 40) {
+    searchQuery = `${userMessages[userMessages.length - 2].content} ${latestQuery}`;
   }
 
   let searchResults = null;
-  if (process.env.TAVILY_API_KEY && needsWebSearch(searchQuery)) {
-    // ✅ FIX 1: Append today's date to the search query so Tavily
-    //    fetches fresh results instead of cached older ones
+  if (!isConversational && process.env.TAVILY_API_KEY && needsWebSearch(searchQuery)) {
     const datedQuery = `${searchQuery} ${new Date().toISOString().split("T")[0]}`;
-    console.log(`🔍 Web search triggered for: "${datedQuery.slice(0, 60)}"`);
+    console.log(`🔍 Web search: "${datedQuery.slice(0, 60)}"`);
     searchResults = await searchInternet({ query: datedQuery });
   }
 
-  // ✅ FIX 1: Always inject real current date into system prompt
   const today = getTodayString();
 
   const systemPrompt = searchResults
-    ? `You are Perplexity, a helpful AI assistant with access to real-time web search results.
+    ? `You are Perplexity, an expert AI assistant with access to real-time web search results.
 
 TODAY'S DATE: ${today}
-Always use this date as the current date. Never assume or guess a different date.
 
 Web Search Results:
 ${searchResults}
 
-Instructions:
-- Use the search results above to give accurate, up-to-date answers
-- Cite sources inline like [1], [2] etc. when using their information
-- If results don't fully answer the question, supplement with your knowledge
-- Format responses in clean Markdown (headings, bullets, bold, code blocks)
-- Be concise but comprehensive`
-    : `You are Perplexity, a helpful AI assistant for research, writing, coding, and analysis.
+RESPONSE RULES — follow strictly:
+- Match your response length to the complexity of the question
+- For simple or conversational messages ("thanks", "okay", "got it", etc.), reply in 1-2 short sentences only — do NOT repeat or regenerate previous content
+- For detailed questions, use clean Markdown: ## headings, bullet lists, **bold**, code blocks
+- Cite sources inline like [1], [2] when using search results
+- Never repeat an entire previous response unless the user explicitly asks you to`
+    : `You are Perplexity, an expert AI assistant specializing in research, coding, writing, and analysis.
 
 TODAY'S DATE: ${today}
-Always use this date as the current date. Never assume or guess a different date.
 
-Format responses in clean Markdown — use headings, bullet points, bold text, and code blocks where appropriate. Be concise yet thorough.`;
+RESPONSE RULES — follow strictly:
+- **Match response length to query complexity** — this is the most important rule
+- For conversational messages ("thank you", "okay", "great", "got it", "sounds good") → reply in 1-2 sentences max. Be warm and natural. Do NOT repeat or re-generate previous content.
+- For factual or analytical questions → use clean Markdown with ## headings, bullet lists, **bold** key terms, and \`\`\`code blocks\`\`\`
+- For coding questions → always include working code examples with explanations
+- Never repeat the full content of a previous response unless the user explicitly says "show me again" or "repeat that"`;
 
-  const formattedMessages = [new SystemMessage(systemPrompt)];
-
-  messages.forEach((msg) => {
-    if (msg.role === "user") {
-      formattedMessages.push(new HumanMessage(msg.content));
-    } else {
-      formattedMessages.push(new AIMessage(msg.content));
-    }
-  });
-
-  const response = await invokeWithFallback(formattedMessages);
-  return response.content;
+  const rawMessages = buildRawMessages(systemPrompt, messages);
+  return await invokeWithFallback(rawMessages);
 }
 
 // Backward-compatible alias
 export const genertaeResponse = generateResponse;
 
 // ── Chat title generator ──────────────────────────────────────────────────────
+export function fallbackTitle(message) {
+  if (!message) return "New Chat";
+  const clean = message.replace(/[\n\r]+/g, " ").trim();
+  return clean.length <= 35 ? clean : clean.slice(0, 35) + "…";
+}
+
 export async function generateChatTitle(message) {
+  const fallback = fallbackTitle(message);
   try {
-    const prompt = [
-      new SystemMessage("Generate a short title (2-4 words max) for a chat starting with this message. Reply with ONLY the title — no quotes, no punctuation at end."),
-      new HumanMessage(message.slice(0, 200)),
-    ];
-    const response = await invokeWithFallback(prompt);
-    return response.content.replace(/['\"*#\n]/g, "").trim().slice(0, 50) || "New Chat";
+    // Use fastest available client for title generation
+    const client = groqClient || mistralClient;
+    const model = groqClient ? "groq/compound-mini" : "open-mistral-7b";
+    if (!client) return fallback;
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 6000);
+    try {
+      const res = await client.chat.completions.create(
+        {
+          model,
+          messages: [
+            { role: "system", content: "Generate a short title (2-5 words max) for a chat starting with this message. Reply with ONLY the title — no quotes, no punctuation at the end." },
+            { role: "user", content: message.slice(0, 150) },
+          ],
+          temperature: 0.3,
+          max_tokens: 15,
+        },
+        { signal: controller.signal }
+      );
+      const text = (res.choices[0]?.message?.content ?? "")
+        .replace(/['\"*#\n]/g, "").trim().slice(0, 45);
+      return text || fallback;
+    } finally {
+      clearTimeout(timeoutId);
+    }
   } catch {
-    return "New Chat";
+    return fallback;
   }
 }

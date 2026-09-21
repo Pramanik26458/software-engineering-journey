@@ -35,9 +35,8 @@ export async function register(req, res) {
     // BACKEND_URL=https://your-backend-name.onrender.com
     const backendUrl = process.env.BACKEND_URL || `http://localhost:${process.env.PORT || 3000}`;
     const verificationLink = `${backendUrl}/api/auth/verify-email?token=${emailVerificationToken}`;
+    console.log("🔗 Verification link generated:", verificationLink);
 
-    // ✅ FIX: Don't silently swallow email errors — tell the user if it failed
-    //    so they know to contact support instead of wondering why nothing arrived
     try {
       await sendEmail({
         to: email,
@@ -77,9 +76,26 @@ export async function register(req, res) {
       });
 
     } catch (emailError) {
-      // ✅ FIX: Email failed — delete the created user so they can try again
-      //    Otherwise they get stuck: account exists but no verification email
       console.error("❌ Verification email failed:", emailError.message);
+
+      // In development mode, allow the account to remain created and display the link in the terminal
+      if (process.env.NODE_ENV !== "production") {
+        console.warn("⚠️ [DEV NOTICE] Resend sandbox accounts can only send emails to the registered account email.");
+        console.warn("👉 [DEV LINK] Open this link in your browser to verify this user account:\n" + verificationLink);
+
+        return res.status(201).json({
+          message: "Account created! (In development: check your terminal for the verification link)",
+          success: true,
+          devVerificationLink: verificationLink,
+          user: {
+            id: user._id,
+            username: user.username,
+            email: user.email,
+            verified: user.verified,
+          },
+        });
+      }
+
       await userModel.findByIdAndDelete(user._id);
 
       return res.status(500).json({

@@ -19,8 +19,10 @@ app.use(cors({
   origin: (origin, callback) => {
     // Allow requests with no origin (Postman, mobile apps, server-to-server)
     if (!origin) return callback(null, true);
-    // Allow any vercel.app subdomain (covers preview deployments too)
+    // Allow localhost/127.0.0.1 on any port (for Vite/dev servers on 5173, 5174, etc.)
     if (
+      origin.startsWith('http://localhost:') ||
+      origin.startsWith('http://127.0.0.1:') ||
       allowedOrigins.includes(origin) ||
       origin.endsWith('.vercel.app')
     ) {

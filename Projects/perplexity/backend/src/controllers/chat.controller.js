@@ -3,7 +3,7 @@ import chatModel from '../models/chat.model.js';
 import messageModel from '../models/message.model.js';
 
 // ── Retry helper for rate limits ──────────────────────────────────────────────
-async function withRetry(fn, maxRetries = 3) {
+async function withRetry(fn, maxRetries = 2) {
   let lastErr;
   for (let attempt = 0; attempt < maxRetries; attempt++) {
     try {
@@ -15,16 +15,9 @@ async function withRetry(fn, maxRetries = 3) {
         || err.message?.includes('429')
         || err.message?.includes('quota');
 
-      if (!is429) throw err;
+      if (!is429 || attempt === maxRetries - 1) throw err;
 
-      const retryDelaySec = err.errorDetails
-        ?.find(d => d['@type']?.includes('RetryInfo'))
-        ?.retryDelay?.replace('s', '');
-
-      const waitMs = retryDelaySec
-        ? parseFloat(retryDelaySec) * 1000 + 500
-        : (attempt + 1) * 4000;
-
+      const waitMs = (attempt + 1) * 2000;
       console.log(`Rate limited — retrying in ${Math.round(waitMs / 1000)}s (attempt ${attempt + 1}/${maxRetries})`);
       await new Promise(r => setTimeout(r, waitMs));
     }
@@ -34,6 +27,10 @@ async function withRetry(fn, maxRetries = 3) {
 
 // ── Send message ──────────────────────────────────────────────────────────────
 export async function sendMessage(req, res) {
+  let chat = null;
+  let isNewChat = false;
+  let userMessage = null;
+
   try {
     const { message, chat: chatId } = req.body;
 
@@ -41,9 +38,10 @@ export async function sendMessage(req, res) {
       return res.status(400).json({ message: 'Message is required.' });
     }
 
-    let title = null, chat = null;
+    let title = null;
 
     if (!chatId) {
+      isNewChat = true;
       title = await generateChatTitle(message);
       chat = await chatModel.create({ user: req.user.id, title });
     } else {
@@ -56,7 +54,7 @@ export async function sendMessage(req, res) {
     const targetChatId = chat._id;
 
     // Save user message
-    await messageModel.create({ chat: targetChatId, content: message, role: 'user' });
+    userMessage = await messageModel.create({ chat: targetChatId, content: message, role: 'user' });
 
     // Fetch full conversation history
     const history = await messageModel.find({ chat: targetChatId }).sort({ createdAt: 1 });
@@ -71,10 +69,20 @@ export async function sendMessage(req, res) {
       role: 'ai',
     });
 
-    res.status(201).json({ chat, aiMessage, title });
+    res.status(201).json({ chat, aiMessage, title: title || chat.title });
 
   } catch (err) {
     console.error('sendMessage error:', err);
+
+    // If a brand-new chat failed during AI generation, clean up orphaned chat so user history stays clean
+    if (isNewChat && chat?._id) {
+      try {
+        await messageModel.deleteMany({ chat: chat._id });
+        await chatModel.findByIdAndDelete(chat._id);
+      } catch (cleanupErr) {
+        console.warn('Failed to cleanup orphaned chat:', cleanupErr.message);
+      }
+    }
 
     const is429 = err.status === 429
       || err.message?.includes('429')
@@ -82,11 +90,11 @@ export async function sendMessage(req, res) {
 
     if (is429) {
       return res.status(429).json({
-        message: "⏱️ AI quota exceeded. Please wait a minute and try again.",
+        message: "⏱️ AI quota exceeded. Please wait a moment and try again.",
       });
     }
 
-    res.status(500).json({ message: err.message || 'Something went wrong.' });
+    res.status(500).json({ message: err.message || 'Something went wrong while generating response.' });
   }
 }
 

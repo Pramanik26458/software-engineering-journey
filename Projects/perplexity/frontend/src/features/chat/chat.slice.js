@@ -94,7 +94,32 @@ const chatSlice = createSlice({
     },
 
     setChats: (state, action) => {
-      state.chats = action.payload;
+      const incoming = action.payload;
+      // Merge incoming chats from the server into existing state.
+      // For the currently active chat, KEEP the existing messages (already loaded)
+      // so the view never loses context mid-conversation.
+      const merged = { ...state.chats };
+      Object.entries(incoming).forEach(([id, chat]) => {
+        if (merged[id]) {
+          // Chat already exists locally — update metadata but keep messages
+          merged[id] = {
+            ...merged[id],
+            title: chat.title || merged[id].title,
+            lastUpdated: chat.lastUpdated || merged[id].lastUpdated,
+          };
+        } else {
+          // New chat from server not yet in local state — add it
+          merged[id] = chat;
+        }
+      });
+      // Remove chats that were deleted on the server,
+      // but NEVER remove the currently active chat
+      Object.keys(merged).forEach((id) => {
+        if (!incoming[id] && id !== state.currentChatId) {
+          delete merged[id];
+        }
+      });
+      state.chats = merged;
     },
 
     setCurrentChatId: (state, action) => {
@@ -111,8 +136,44 @@ const chatSlice = createSlice({
       }
     },
 
+    replaceOptimisticChat: (state, action) => {
+      const { tempChatId, realChatId, title, aiContent } = action.payload;
+      const existing = state.chats[tempChatId];
+      if (existing) {
+        const messages = [...existing.messages];
+        const last = messages.at(-1);
+        if (last?.isStreaming) {
+          last.isStreaming = false;
+          if (aiContent !== undefined) last.content = aiContent;
+        }
+
+        delete state.chats[tempChatId];
+        state.chats[realChatId] = {
+          id: realChatId,
+          title: title || existing.title || 'New Chat',
+          messages,
+          lastUpdated: new Date().toISOString(),
+        };
+
+        if (state.currentChatId === tempChatId) {
+          state.currentChatId = realChatId;
+        }
+      } else {
+        state.chats[realChatId] = {
+          id: realChatId,
+          title: title || 'New Chat',
+          messages: [],
+          lastUpdated: new Date().toISOString(),
+        };
+        state.currentChatId = realChatId;
+      }
+      state.isStreaming = false;
+      state.streamingChatId = null;
+    },
+
     setLoading: (state, action) => { state.isLoading = action.payload; },
     setError:   (state, action) => { state.error     = action.payload; },
+    clearError: (state)         => { state.error     = null; },
     clearCurrentChat: (state)   => { state.currentChatId = null; },
   },
 });
@@ -121,8 +182,8 @@ export const {
   createNewChat, addNewMessage, startStreamingMessage,
   finaliseStreamingMessage, setMessageFeedback,
   removeLastAssistantMessage, setMessages, setChats,
-  setCurrentChatId, deleteChatFromState,
-  setLoading, setError, clearCurrentChat,
+  setCurrentChatId, deleteChatFromState, replaceOptimisticChat,
+  setLoading, setError, clearError, clearCurrentChat,
 } = chatSlice.actions;
 
 export default chatSlice.reducer;

@@ -1,0 +1,182 @@
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+html,
+body{
+    width:100%;
+    min-height:100%;
+    background:#000;
+    color:#fff;
+    font-family:Arial, Helvetica, sans-serif;
+}
+
+#app{
+    width:100%;
+    min-height:100vh;
+    padding:4rem;
+}
+
+.projects{
+    width:100%;
+    display:flex;
+    flex-direction:column;
+    gap:4rem;
+}
+
+.title{
+    overflow:hidden;
+}
+
+.title h1{
+    font-size:8rem;
+    font-weight:300;
+    text-transform:uppercase;
+    line-height:1;
+}
+
+/* =================================== */
+
+.ProRight{
+    width:100%;
+    height:70vh;
+
+    display:flex;
+    gap:4rem;
+}
+
+/* =================================== */
+/* LEFT SIDE */
+/* =================================== */
+
+.imageGallery{
+    width:25%;
+    display:flex;
+    flex-direction:column;
+    gap:1rem;
+}
+
+.imageGallery img{
+    width:100%;
+    height:170px;
+
+    object-fit:cover;
+    border-radius:12px;
+
+    cursor:pointer;
+
+    transition:transform .3s ease;
+}
+
+.imageGallery img:hover{
+    transform:scale(.97);
+}
+
+/* =================================== */
+/* RIGHT SIDE */
+/* =================================== */
+
+.imageShow{
+    flex:1;
+
+    display:flex;
+    flex-direction:column;
+
+    gap:2rem;
+}
+
+/* IMAGE HOLDER */
+
+.previewImage{
+    width:100%;
+    height:220px;
+
+    border-radius:18px;
+    overflow:hidden;
+}
+
+.previewImage img{
+    width:100%;
+    height:100%;
+
+    object-fit:cover;
+}
+
+/* STORY */
+
+.projectStory{
+    flex:1;
+
+    display:flex;
+    flex-direction:column;
+
+    gap:1.5rem;
+}
+
+.projectStory h2{
+    font-size:3rem;
+    font-weight:400;
+}
+
+.projectStory p{
+    max-width:70ch;
+
+    color:#bdbdbd;
+
+    line-height:1.8;
+    font-size:1rem;
+}
+
+.info{
+    display:flex;
+    gap:4rem;
+
+    margin-top:1rem;
+}
+
+.info div{
+    display:flex;
+    flex-direction:column;
+    gap:.5rem;
+}
+
+.info h3{
+    font-size:1rem;
+    text-transform:uppercase;
+    color:#888;
+}
+
+.info span{
+    font-size:1.1rem;
+}
+
+/* =================================== */
+/* RESPONSIVE */
+/* =================================== */
+
+@media (max-width:900px){
+
+    .title h1{
+        font-size:4rem;
+    }
+
+    .ProRight{
+        flex-direction:column;
+        height:auto;
+    }
+
+    .imageGallery{
+        width:100%;
+        flex-direction:row;
+    }
+
+    .imageGallery img{
+        width:33.33%;
+    }
+
+    .imageShow{
+        width:100%;
+    }
+}

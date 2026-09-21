@@ -6,9 +6,9 @@ import {
 } from '../service/chat.api';
 import {
   addNewMessage, setMessages, createNewChat, setChats,
-  setCurrentChatId, setError, setLoading, setMessageFeedback,
+  setCurrentChatId, setError, clearError, setLoading, setMessageFeedback,
   removeLastAssistantMessage, startStreamingMessage,
-  finaliseStreamingMessage, deleteChatFromState, clearCurrentChat,
+  finaliseStreamingMessage, deleteChatFromState, replaceOptimisticChat, clearCurrentChat,
 } from '../chat.slice';
 
 // Normalize database "ai" role identifier to "assistant"
@@ -21,44 +21,51 @@ export const useChat = () => {
 
   // ── Send message ──────────────────────────────────────────────────────
   async function handleSendMessage({ message, chatId }) {
+    const isNew = !chatId;
+    const activeChatId = chatId || `temp-${Date.now()}`;
+
     try {
       dispatch(setLoading(true));
-      dispatch(setError(null));
+      dispatch(clearError());
 
       // Optimistic user bubble + streaming placeholder
-      if (chatId && chats[chatId]) {
-        dispatch(addNewMessage({ chatId, content: message, role: 'user' }));
-        dispatch(startStreamingMessage({ chatId }));
+      if (isNew) {
+        const tempTitle = message.trim().slice(0, 35) + (message.trim().length > 35 ? '…' : '');
+        dispatch(createNewChat({ chatId: activeChatId, title: tempTitle }));
       }
 
-      const data = await sendMessage({ message, chatId: chatId || null });
-      const { chat, aiMessage, AiMessage } = data;
+      dispatch(addNewMessage({ chatId: activeChatId, content: message, role: 'user' }));
+      dispatch(startStreamingMessage({ chatId: activeChatId }));
+      dispatch(setCurrentChatId(activeChatId));
+
+      const data = await sendMessage({ message, chatId: isNew ? null : chatId });
+      const { chat, aiMessage, AiMessage, title } = data;
       const aiContent = aiMessage?.content || AiMessage || '';
-      const targetChatId = chat?._id || chatId;
 
-      if (!chatId && chat?._id) {
-        dispatch(createNewChat({ chatId: chat._id, title: chat.title }));
-        dispatch(addNewMessage({ chatId: chat._id, content: message, role: 'user' }));
-        dispatch(addNewMessage({ chatId: chat._id, content: aiContent, role: 'assistant' }));
+      if (isNew && chat?._id) {
+        dispatch(replaceOptimisticChat({
+          tempChatId: activeChatId,
+          realChatId: chat._id,
+          title: chat.title || title,
+          aiContent,
+        }));
+        // Refresh sidebar chats in background — silent=true avoids disrupting the active chat view
+        handleGetChats(true);
       } else {
-        dispatch(finaliseStreamingMessage({ chatId: targetChatId, finalContent: aiContent }));
+        dispatch(finaliseStreamingMessage({ chatId: activeChatId, finalContent: aiContent }));
       }
-
-      dispatch(setCurrentChatId(targetChatId));
     } catch (err) {
       const status = err.response?.status;
       const backendMsg = err.response?.data?.message;
 
       const friendly = status === 429
-        ? "⏱️ AI quota limit reached. Please wait a minute and try again — or upgrade your Gemini API plan at ai.google.dev."
+        ? "⏱️ AI quota limit reached. Please wait a minute and try again."
         : backendMsg || '⚠️ Something went wrong. Please try again.';
 
-      if (chatId) {
-        dispatch(finaliseStreamingMessage({
-          chatId,
-          finalContent: friendly,
-        }));
-      }
+      dispatch(finaliseStreamingMessage({
+        chatId: activeChatId,
+        finalContent: friendly,
+      }));
       dispatch(setError(friendly));
     } finally {
       dispatch(setLoading(false));
@@ -97,10 +104,11 @@ export const useChat = () => {
     }
   }
 
-  // ── Load sidebar list ─────────────────────────────────────────────────
-  async function handleGetChats() {
+  // ── Load sidebar list ─────────────────────────────────────────────
+  // silent=true: skip loading spinner (used for background refreshes)
+  async function handleGetChats(silent = false) {
     try {
-      dispatch(setLoading(true));
+      if (!silent) dispatch(setLoading(true));
       const data = await getChats();
       const list = data?.chats || [];
 
@@ -116,9 +124,9 @@ export const useChat = () => {
 
       dispatch(setChats(map));
     } catch (err) {
-      dispatch(setError(err.message));
+      if (!silent) dispatch(setError(err.message));
     } finally {
-      dispatch(setLoading(false));
+      if (!silent) dispatch(setLoading(false));
     }
   }
 
