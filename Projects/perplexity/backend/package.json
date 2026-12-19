@@ -23,10 +23,13 @@
     "langchain": "^1.4.2",
     "mongoose": "^9.6.3",
     "morgan": "^1.11.0",
-    "nodemailer": "^8.0.10",
+    "nodemailer": "^10.6.8",
     "openai": "^6.45.0",
     "resend": "^6.16.0",
     "socket.io": "^4.8.3",
     "zod": "^4.4.3"
+  },
+  "overrides": {
+    "gaxios": "7.3.1"
   }
 }
