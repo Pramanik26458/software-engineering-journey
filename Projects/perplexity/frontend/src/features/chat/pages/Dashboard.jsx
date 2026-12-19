@@ -78,6 +78,38 @@ function CopyBtn({ text }) {
   );
 }
 
+/* ── Code block with language header + copy button ──────────────── */
+function CodeBlock({ children }) {
+  const [copied, setCopied] = useState(false);
+  const codeEl = Array.isArray(children) ? children[0] : children;
+  const className = codeEl?.props?.className || "";
+  const match = /language-([\w-]+)/.exec(className);
+  const lang = match ? match[1] : "code";
+  const rawCode = String(codeEl?.props?.children ?? "").replace(/\n$/, "");
+
+  return (
+    <div className="code-wrap">
+      <div className="code-head">
+        <span className="code-lang">{lang}</span>
+        <button
+          type="button"
+          className="code-copy"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(rawCode);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1500);
+            } catch {}
+          }}
+        >
+          {copied ? "Copied" : "Copy"}
+        </button>
+      </div>
+      <pre className="code-pre">{children}</pre>
+    </div>
+  );
+}
+
 /* ── Message bubble ──────────────────────────────────────────────── */
 function Bubble({ msg, chatId, onFeedback, onRegen, isLast }) {
   const isUser = msg.role === "user";
@@ -126,7 +158,7 @@ function Bubble({ msg, chatId, onFeedback, onRegen, isLast }) {
                       <code {...props}>{children}</code>
                     );
                   },
-                  pre: ({ children }) => <pre className="cb">{children}</pre>,
+                  pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
                   blockquote: ({ children }) => (
                     <blockquote className="bq">{children}</blockquote>
                   ),
@@ -1182,10 +1214,33 @@ const Dashboard = () => {
           background: var(--ic-bg); padding: 2px 6px; border-radius: 5px;
           font-family: 'SF Mono', 'Fira Code', monospace; font-size: .84em; border: 1px solid var(--b);
         }
-        .cb {
+        .code-wrap {
           background: var(--cb-bg); border: 1px solid var(--b); border-radius: 10px;
-          padding: 14px 16px; overflow-x: auto; font-family: 'SF Mono', 'Fira Code', monospace;
-          font-size: .82em; line-height: 1.65; margin: .6em 0;
+          margin: .7em 0; overflow: hidden;
+        }
+        .code-head {
+          display: flex; align-items: center; justify-content: space-between;
+          padding: 7px 14px; border-bottom: 1px solid var(--b);
+          font-size: 11.5px; color: var(--t3);
+        }
+        .code-lang {
+          font-family: 'SF Mono', 'Fira Code', monospace;
+          text-transform: lowercase; letter-spacing: .02em;
+        }
+        .code-copy {
+          background: none; border: 1px solid var(--b); border-radius: 6px;
+          color: var(--t2); cursor: pointer; font-size: 11px; padding: 2px 8px;
+          transition: background .12s, color .12s;
+        }
+        .code-copy:hover { background: var(--hov); color: var(--t); }
+        .code-pre {
+          display: block; margin: 0; padding: 14px 16px; overflow-x: auto;
+          white-space: pre; font-family: 'SF Mono', 'Fira Code', monospace;
+          font-size: .84em; line-height: 1.65;
+        }
+        .code-pre code {
+          display: block; white-space: pre; font-family: inherit;
+          background: none; padding: 0; border: none;
         }
         .bq { border-left: 3px solid var(--b2); padding-left: 12px; color: var(--t2); font-style: italic; margin: .4em 0; }
         .ml { color: var(--t); text-decoration: underline; text-underline-offset: 2px; }

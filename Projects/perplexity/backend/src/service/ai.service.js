@@ -23,58 +23,86 @@ const groqClient = process.env.GROQ_API_KEY
     })
   : null;
 
-// ── Model chain (tested & verified — all 100% free) ───────────────────────────
+// ── Model chain (Groq verified models, Mistral fallback) ──────────────────────
 // Priority: quality first, speed as fallback
 const MODEL_CHAIN = [
-  // 1. Best quality — Mistral Nemo 12B (free, great markdown + code)
+  // 1. Best quality on Groq — GPT-OSS 120B
   groqClient && {
-    name: "Groq (compound)",
-    call: (msgs) => groqClient.chat.completions.create({
-      model: "groq/compound",
-      messages: msgs,
-      temperature: 0.3,
-      max_tokens: 2048,
-    }),
+    name: "Groq (openai/gpt-oss-120b)",
+    call: (msgs, opts) => groqClient.chat.completions.create(
+      {
+        model: "openai/gpt-oss-120b",
+        messages: msgs,
+        temperature: 0.3,
+        max_tokens: 2048,
+      },
+      opts
+    ),
   },
-  // 2. Mistral Nemo 12B — excellent quality, proper formatting (free)
-  mistralClient && {
-    name: "Mistral Nemo 12B",
-    call: (msgs) => mistralClient.chat.completions.create({
-      model: "open-mistral-nemo",
-      messages: msgs,
-      temperature: 0.3,
-      max_tokens: 2048,
-    }),
-  },
-  // 3. Mistral 7B — solid fallback (free)
-  mistralClient && {
-    name: "Mistral 7B",
-    call: (msgs) => mistralClient.chat.completions.create({
-      model: "open-mistral-7b",
-      messages: msgs,
-      temperature: 0.3,
-      max_tokens: 2048,
-    }),
-  },
-  // 4. Groq compound-mini — fast free fallback
+  // 2. Strong & fast Groq fallback — Qwen 3.8 27B
   groqClient && {
-    name: "Groq (compound-mini)",
-    call: (msgs) => groqClient.chat.completions.create({
-      model: "groq/compound-mini",
-      messages: msgs,
-      temperature: 0.3,
-      max_tokens: 2048,
-    }),
+    name: "Groq (qwen/qwen3.8-27b)",
+    call: (msgs, opts) => groqClient.chat.completions.create(
+      {
+        model: "qwen/qwen3.8-27b",
+        messages: msgs,
+        temperature: 0.3,
+        max_tokens: 2048,
+      },
+      opts
+    ),
   },
-  // 5. Groq allam — ultra-fast last resort
+  // 3. Ultra-fast Groq fallback — Allam 2 7B
   groqClient && {
     name: "Groq (allam-2-7b)",
-    call: (msgs) => groqClient.chat.completions.create({
-      model: "allam-2-7b",
-      messages: msgs,
-      temperature: 0.3,
-      max_tokens: 2048,
-    }),
+    call: (msgs, opts) => groqClient.chat.completions.create(
+      {
+        model: "allam-2-7b",
+        messages: msgs,
+        temperature: 0.3,
+        max_tokens: 2048,
+      },
+      opts
+    ),
+  },
+  // 4. Groq GPT-OSS 20B fallback
+  groqClient && {
+    name: "Groq (openai/gpt-oss-20b)",
+    call: (msgs, opts) => groqClient.chat.completions.create(
+      {
+        model: "openai/gpt-oss-20b",
+        messages: msgs,
+        temperature: 0.3,
+        max_tokens: 2048,
+      },
+      opts
+    ),
+  },
+  // 5. Mistral Nemo 12B — fallback
+  mistralClient && {
+    name: "Mistral Nemo 12B",
+    call: (msgs, opts) => mistralClient.chat.completions.create(
+      {
+        model: "open-mistral-nemo",
+        messages: msgs,
+        temperature: 0.3,
+        max_tokens: 2048,
+      },
+      opts
+    ),
+  },
+  // 6. Mistral 7B — fallback
+  mistralClient && {
+    name: "Mistral 7B",
+    call: (msgs, opts) => mistralClient.chat.completions.create(
+      {
+        model: "open-mistral-7b",
+        messages: msgs,
+        temperature: 0.3,
+        max_tokens: 2048,
+      },
+      opts
+    ),
   },
 ].filter(Boolean);
 
@@ -131,7 +159,7 @@ async function invokeWithFallback(rawMessages) {
     const timeoutId = setTimeout(() => controller.abort(), 20000);
     try {
       console.log(`🤖 Trying: ${entry.name}`);
-      const res = await entry.call(rawMessages);
+      const res = await entry.call(rawMessages, { signal: controller.signal });
       const text = res.choices?.[0]?.message?.content;
       if (!text) throw new Error("Empty response");
       console.log(`✅ Success: ${entry.name}`);
@@ -150,9 +178,12 @@ async function invokeWithFallback(rawMessages) {
 // ── Build raw OpenAI-format messages ─────────────────────────────────────────
 function buildRawMessages(systemPrompt, messages) {
   const raw = [{ role: "system", content: systemPrompt }];
-  messages.forEach((m) =>
-    raw.push({ role: m.role === "user" ? "user" : "assistant", content: m.content })
-  );
+  messages
+    .filter((m) => m?.content)
+    .slice(-20)
+    .forEach((m) =>
+      raw.push({ role: m.role === "user" ? "user" : "assistant", content: m.content })
+    );
   return raw;
 }
 
@@ -236,7 +267,7 @@ export async function generateChatTitle(message) {
   try {
     // Use fastest available client for title generation
     const client = groqClient || mistralClient;
-    const model = groqClient ? "groq/compound-mini" : "open-mistral-7b";
+    const model = groqClient ? "allam-2-7b" : "open-mistral-7b";
     if (!client) return fallback;
 
     const controller = new AbortController();
@@ -255,6 +286,7 @@ export async function generateChatTitle(message) {
         { signal: controller.signal }
       );
       const text = (res.choices[0]?.message?.content ?? "")
+        .replace(/^title:\s*/i, "")
         .replace(/['\"*#\n]/g, "").trim().slice(0, 45);
       return text || fallback;
     } finally {
